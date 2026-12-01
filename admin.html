@@ -1,223 +1,236 @@
 <!DOCTYPE html>
 <html lang="hi">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
-
-    <meta name="robots" content="noindex,nofollow">
-
-    <title>Owner Admin | Rajlaxmi Water Boring</title>
-
-    <link rel="icon" href="images/logo.webp">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | राजलक्ष्मी वाटर बोरिंग</title>
+    <link rel="icon" type="image/webp" href="images/logo.webp">
+    <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="admin.css">
-
+    <!-- Supabase JS Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
 </head>
+<body class="admin-body">
 
-<body>
+    <!-- Notification Toast -->
+    <div id="admin-toast" class="admin-toast" role="alert" aria-live="polite"></div>
 
-<header class="admin-header">
-
-    <a href="index.html" class="admin-brand">
-
-        <img src="images/logo.webp" alt="Rajlaxmi Logo">
-
-        <span>RAJLAXMI ADMIN</span>
-
-    </a>
-
-    <a href="index.html" class="back-link">
-        ← Website
-    </a>
-
-</header>
-
-
-<main class="admin-main">
-
-    <section id="loginSection" class="login-section">
-
-        <div class="login-card">
-
-            <img src="images/logo.webp"
-                 alt="Rajlaxmi Water Boring Logo"
-                 class="login-logo">
-
-            <h1>Owner Login</h1>
-
-            <p>Rajlaxmi Water Boring</p>
-
-            <p class="owner-name">Owner: Raju Patel</p>
-
-            <form id="loginForm">
-
-                <label for="adminEmail">Email Address</label>
-
-                <input id="adminEmail"
-                       type="email"
-                       autocomplete="username"
-                       required
-                       placeholder="Enter owner email">
-
-                <label for="adminPassword">Password</label>
-
-                <input id="adminPassword"
-                       type="password"
-                       autocomplete="current-password"
-                       required
-                       placeholder="Enter password">
-
-                <button type="submit" id="loginBtn">
-                    🔐 Secure Login
-                </button>
-
-            </form>
-
-            <p id="loginMessage" class="message"
-               role="status" aria-live="polite"></p>
-
-            <small>
-                Only the authorized owner can upload or delete photos.
-            </small>
-
+    <header class="admin-header">
+        <div class="admin-header-inner">
+            <div class="admin-brand">
+                <img src="images/logo.webp" alt="Rajlaxmi Logo" class="admin-logo">
+                <div>
+                    <h1 class="admin-title">RAJLAXMI ADMIN</h1>
+                    <p class="admin-subtitle">कंट्रोल पैनल (Owner Only)</p>
+                </div>
+            </div>
+            <div class="admin-user-nav">
+                <span id="admin-user-email" class="admin-user-email">Checking...</span>
+                <button id="admin-logout-btn" class="btn btn-outline-danger btn-sm" style="display:none;">लॉगआउट (Logout)</button>
+            </div>
         </div>
+    </header>
 
-    </section>
+    <main class="admin-main">
 
-
-    <section id="dashboardSection"
-             class="dashboard"
-             hidden>
-
-        <div class="dashboard-top">
-
-            <div>
-
-                <h1>Owner Dashboard</h1>
-
-                <p>Welcome, Raju Patel 👋</p>
-
-                <small id="loggedInEmail"></small>
-
+        <!-- 1. LOGIN SCREEN (Agar login na ho) -->
+        <section id="login-section" class="admin-card login-card">
+            <div class="login-header">
+                <h2>🔐 एडमिन लॉगिन</h2>
+                <p>कृपया अपना रजिस्टर्ड ईमेल और पासवर्ड डालें</p>
             </div>
 
-            <button id="logoutBtn" class="logout-btn">
-                Logout
-            </button>
-
-        </div>
-
-
-        <div class="dashboard-stats">
-
-            <div>
-                <strong id="totalPhotos">0</strong>
-                <span>Uploaded Photos</span>
-            </div>
-
-            <div>
-                <strong>RAJLAXMI</strong>
-                <span>Water Boring</span>
-            </div>
-
-        </div>
-
-
-        <section class="dashboard-card">
-
-            <h2>📸 Upload New Photo</h2>
-
-            <p class="help-text">
-                Photo select karo, naam aur location likho,
-                phir Upload dabao.
-            </p>
-
-            <form id="uploadForm">
-
-                <label for="photoTitle">Photo Title *</label>
-
-                <input id="photoTitle"
-                       type="text"
-                       maxlength="100"
-                       required
-                       placeholder="Example: Borewell Drilling Work">
-
-                <label for="photoLocation">Village / Location</label>
-
-                <input id="photoLocation"
-                       type="text"
-                       maxlength="120"
-                       placeholder="Example: Bharatkoop, Chitrakoot">
-
-                <label for="photoFile">Select Photo *</label>
-
-                <input id="photoFile"
-                       type="file"
-                       accept="image/jpeg,image/png,image/webp"
-                       required>
-
-                <div id="previewBox" class="preview-box" hidden>
-
-                    <img id="photoPreview"
-                         alt="Selected photo preview">
-
+            <form id="admin-login-form" class="admin-form" autocomplete="on">
+                <div class="form-group">
+                    <label for="login-email">ईमेल एड्रेस (Email)</label>
+                    <input type="email" id="login-email" name="email" required placeholder="admin@example.com" class="form-control">
                 </div>
 
-                <button type="submit" id="uploadBtn">
-                    ⬆ Upload Photo
+                <div class="form-group">
+                    <label for="login-password">पासवर्ड (Password)</label>
+                    <input type="password" id="login-password" name="password" required placeholder="••••••••" class="form-control">
+                </div>
+
+                <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">
+                    लॉगिन करें (Sign In)
                 </button>
-
             </form>
-
-            <p id="uploadMessage" class="message"
-               role="status" aria-live="polite"></p>
-
         </section>
 
+        <!-- 2. DASHBOARD SCREEN (Login hone ke baad) -->
+        <section id="dashboard-section" class="dashboard-section" style="display: none;">
 
-        <section class="dashboard-card">
+            <!-- Navigation Tabs -->
+            <nav class="admin-tabs" aria-label="Admin Navigation">
+                <button class="tab-btn active" data-tab="tab-business">🏢 बिज़नेस डिटेल्स</button>
+                <button class="tab-btn" data-tab="tab-rates">💰 रेट्स और सर्विस</button>
+                <button class="tab-btn" data-tab="tab-photos">🖼️ फोटो गैलरी</button>
+                <button class="tab-btn" data-tab="tab-videos">🎥 वीडियो गैलरी</button>
+            </nav>
 
-            <div class="section-top">
+            <!-- TAB 1: Business Details -->
+            <div id="tab-business" class="tab-content active">
+                <div class="admin-card">
+                    <div class="card-header">
+                        <h2>🏢 संपर्क और बिज़नेस जानकारी</h2>
+                        <p>यहाँ बदलाव करने पर वेबसाइट पर नंबर, पता और नाम तुरंत बदल जाएगा।</p>
+                    </div>
 
-                <h2>🖼️ Manage Gallery</h2>
+                    <form id="business-settings-form" class="admin-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="setting-business-name">बिज़नेस का नाम (English)</label>
+                                <input type="text" id="setting-business-name" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-business-name-hi">बिज़नेस का नाम (Hindi)</label>
+                                <input type="text" id="setting-business-name-hi" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-owner-name">मालिक का नाम (Owner Name)</label>
+                                <input type="text" id="setting-owner-name" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-phone">कॉल मोबाइल नंबर (Calling Number)</label>
+                                <input type="tel" id="setting-phone" class="form-control" placeholder="8303746358" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-whatsapp">व्हाट्सएप नंबर (WhatsApp Number)</label>
+                                <input type="tel" id="setting-whatsapp" class="form-control" placeholder="8303746358" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-experience">अनुभव (Experience Text)</label>
+                                <input type="text" id="setting-experience" class="form-control" placeholder="50+">
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="setting-address">पूरा पता (Full Address)</label>
+                                <input type="text" id="setting-address" class="form-control" placeholder="Bharatkoop Mandir, Chitrakoot, Uttar Pradesh" required>
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="setting-working-hours">काम के घंटे (Working Hours)</label>
+                                <input type="text" id="setting-working-hours" class="form-control" placeholder="24x7 Enquiry">
+                            </div>
+                        </div>
 
-                <button id="refreshGalleryBtn"
-                        class="small-btn"
-                        type="button">
-                    🔄 Refresh
-                </button>
-
+                        <div class="form-actions">
+                            <button type="submit" id="save-business-btn" class="btn btn-primary">💾 बिज़नेस डिटेल्स सेव करें</button>
+                        </div>
+                    </form>
+                </div>
             </div>
 
-            <div id="adminGallery" class="admin-gallery"></div>
+            <!-- TAB 2: Rates & Pricing -->
+            <div id="tab-rates" class="tab-content">
+                <div class="admin-card">
+                    <div class="card-header">
+                        <h2>💰 बोरिंग रेट्स और प्राइसिंग सेटिंग्स</h2>
+                        <p>वेबसाइट के प्राइसिंग कार्ड्स पर दिखने वाले रेट्स या मैसेज यहाँ से बदलें।</p>
+                    </div>
 
-            <p id="galleryMessage" class="message"
-               role="status" aria-live="polite"></p>
+                    <form id="rates-settings-form" class="admin-form">
+                        <div class="form-group">
+                            <label for="setting-rate-6inch">6 Inch बोरिंग रेट / मैसेज</label>
+                            <input type="text" id="setting-rate-6inch" class="form-control" placeholder="Best Market Rate (Call for Estimate)">
+                            <small class="form-help">उदाहरण: ₹120/ft या "Best Market Rate (WhatsApp for Price)"</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="setting-rate-8inch">8 Inch बोरing रेट / मैसेज</label>
+                            <input type="text" id="setting-rate-8inch" class="form-control" placeholder="Commercial & Heavy Duty Rate">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="setting-rate-custom">कस्टम / स्पेशल बोरिंग रेट</label>
+                            <input type="text" id="setting-rate-custom" class="form-control" placeholder="Custom Depth & Casing Available">
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" id="save-rates-btn" class="btn btn-primary">💾 रेट्स सेव करें</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TAB 3: Photo Gallery -->
+            <div id="tab-photos" class="tab-content">
+                <div class="admin-card">
+                    <div class="card-header">
+                        <h2>🖼️ फोटो गैलरी मैनेजमेंट</h2>
+                        <p>काम और बोरिंग मशीन की नई फोटो अपलोड करें या पुरानी डिलीट करें।</p>
+                    </div>
+
+                    <form id="photo-upload-form" class="admin-form upload-box">
+                        <div class="form-group">
+                            <label for="photo-file-input">फोटो चुनें (JPG, PNG, WebP — Max 5MB)</label>
+                            <input type="file" id="photo-file-input" accept="image/*" class="form-control-file" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="photo-caption-input">फोटो का नाम / विवरण (Caption)</label>
+                            <input type="text" id="photo-caption-input" class="form-control" placeholder="जैसे: भरतकूप में 6 इंच बोरिंग का काम">
+                        </div>
+
+                        <button type="submit" id="upload-photo-btn" class="btn btn-primary">📤 फोटो अपलोड करें</button>
+                    </form>
+
+                    <div class="gallery-management-section">
+                        <h3>मौजूदा फोटोज (Existing Photos)</h3>
+                        <div id="admin-photos-grid" class="admin-grid">
+                            <p class="loading-text">फोटोज लोड हो रही हैं...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: Video Gallery -->
+            <div id="tab-videos" class="tab-content">
+                <div class="admin-card">
+                    <div class="card-header">
+                        <h2>🎥 वीडियो गैलरी मैनेजमेंट</h2>
+                        <p>मशीन वर्किंग और पानी निकलने के वीडियो अपलोड करें (MP4, WebM — Max 30MB) या वीडियो लिंक डालें।</p>
+                    </div>
+
+                    <form id="video-upload-form" class="admin-form upload-box">
+                        <div class="form-group">
+                            <label for="video-file-input">वीडियो फ़ाइल चुनें (MP4 / WebM — Max 30MB)</label>
+                            <input type="file" id="video-file-input" accept="video/mp4,video/webm,video/quicktime" class="form-control-file">
+                            <small class="form-help">फ़ाइल सीधे अपलोड करें या नीचे डायरेक्ट वीडियो URL डालें</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="video-url-input">या डायरेक्ट वीडियो URL (वैकल्पिक / Optional)</label>
+                            <input type="url" id="video-url-input" class="form-control" placeholder="https://example.com/video.mp4">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="video-title-input">वीडियो टाइटल (Title)</label>
+                            <input type="text" id="video-title-input" class="form-control" placeholder="जैसे: चित्रकूट में सफल बोरिंग से भरपूर पानी" required>
+                        </div>
+
+                        <button type="submit" id="upload-video-btn" class="btn btn-primary">📤 वीडियो जोड़ें</button>
+                    </form>
+
+                    <div class="gallery-management-section">
+                        <h3>मौजूदा वीडियोज़ (Existing Videos)</h3>
+                        <div id="admin-videos-grid" class="admin-grid">
+                            <p class="loading-text">वीडियोज़ लोड हो रहे हैं...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
         </section>
 
-    </section>
+    </main>
 
-</main>
+    <footer class="admin-footer">
+        <p>© <span id="year"></span> राजलक्ष्मी वाटर बोरिंग • एडमिन पैनल v2.0</p>
+    </footer>
 
-
-<footer class="admin-footer">
-
-    © <span id="adminYear"></span>
-    Rajlaxmi Water Boring
-
-</footer>
-
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-
-<script src="supabase-config.js"></script>
-
-<script src="admin.js"></script>
-
+    <script src="admin.js"></script>
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
 </body>
 </html>
