@@ -5,155 +5,365 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>Admin Dashboard | राजलक्ष्मी वाटर बोरिंग</title>
+
   <link rel="stylesheet" href="admin.css">
+
   <style>
-    [hidden] { display: none !important; }
-    .admin-wrap { max-width: 900px; margin: 0 auto; padding: 20px; font-family: system-ui, 'Segoe UI', sans-serif; color: #1e293b; }
-    .admin-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #0b3d6e; color: #fff; padding: 16px 20px; border-radius: 12px; margin-bottom: 20px; }
-    .admin-header button { background: #fff; color: #0b3d6e; border: 0; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
-    .admin-section { background: #fff; border-radius: 12px; padding: 22px; margin-bottom: 22px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
-    .admin-section h2 { margin: 0 0 14px; font-size: 1.2rem; color: #0b3d6e; }
-    .admin-section h3 { margin: 22px 0 4px; font-size: 1.05rem; }
-    .admin-section label { display: block; font-weight: 600; margin: 12px 0 6px; }
-    .admin-section input, .admin-section textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
-    .admin-section button[type="submit"] { margin-top: 16px; background: #0b3d6e; color: #fff; border: 0; padding: 12px 22px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
-    .admin-section button:disabled { opacity: .6; cursor: not-allowed; }
-    .msg { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; font-weight: 600; }
-    .msg:empty { display: none; }
-    .msg.success { background: #dcfce7; color: #166534; }
-    .msg.error { background: #fee2e2; color: #991b1b; }
-    .msg.info { background: #e0f2fe; color: #075985; }
-    .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-top: 12px; }
-    .media-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; background: #f8fafc; }
-    .media-item img, .media-item video { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; background: #e2e8f0; }
-    .media-item p { font-size: .9rem; margin: 8px 0; word-break: break-word; }
-    .del-btn { width: 100%; background: #dc2626; color: #fff; border: 0; padding: 8px; border-radius: 6px; cursor: pointer; font-weight: 600; }
-    .del-btn:disabled { opacity: .6; }
-    .empty { color: #64748b; font-style: italic; }
-    .hint { color: #64748b; font-size: .9rem; margin: 4px 0 0; }
-    .login-box { max-width: 420px; margin: 60px auto; }
+    [hidden] {
+      display: none !important;
+    }
+
+    .admin-wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+      font-family: system-ui, "Segoe UI", sans-serif;
+      color: #1e293b;
+    }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #0b3d6e;
+      color: #fff;
+      padding: 16px 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .admin-header button {
+      background: #fff;
+      color: #0b3d6e;
+      border: 0;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .admin-section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 22px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .admin-section h2 {
+      margin: 0 0 14px;
+      font-size: 1.2rem;
+      color: #0b3d6e;
+    }
+
+    .admin-section h3 {
+      margin: 22px 0 4px;
+      font-size: 1.05rem;
+    }
+
+    .admin-section label {
+      display: block;
+      font-weight: 600;
+      margin: 12px 0 6px;
+    }
+
+    .admin-section input,
+    .admin-section textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+
+    .admin-section input[type="file"] {
+      background: #f8fafc;
+    }
+
+    .admin-section button[type="submit"] {
+      margin-top: 16px;
+      background: #0b3d6e;
+      color: #fff;
+      border: 0;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .admin-section button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .msg {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .msg:empty {
+      display: none;
+    }
+
+    .msg.success {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .msg.error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .msg.info {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .media-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px;
+      background: #f8fafc;
+    }
+
+    .media-item img,
+    .media-item video {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #e2e8f0;
+    }
+
+    .media-item p {
+      font-size: 0.9rem;
+      margin: 8px 0;
+      word-break: break-word;
+    }
+
+    .del-btn {
+      width: 100%;
+      background: #dc2626;
+      color: #fff;
+      border: 0;
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .del-btn:disabled {
+      opacity: 0.6;
+    }
+
+    .empty {
+      color: #64748b;
+      font-style: italic;
+    }
+
+    .hint {
+      color: #64748b;
+      font-size: 0.9rem;
+      margin: 4px 0 0;
+    }
+
+    .login-box {
+      max-width: 420px;
+      margin: 60px auto;
+    }
+
+    @media (max-width: 600px) {
+      .admin-wrap {
+        padding: 12px;
+      }
+
+      .admin-section {
+        padding: 16px;
+      }
+
+      .admin-header {
+        padding: 14px;
+      }
+    }
   </style>
 </head>
+
 <body>
-<div class="admin-wrap">
+  <div class="admin-wrap">
 
-  <!-- LOGIN -->
-  <section id="loginSection" class="admin-section login-box">
-    <h2>एडमिन लॉगिन</h2>
-    <form id="loginForm">
-      <label for="loginEmail">ईमेल</label>
-      <input type="email" id="loginEmail" required autocomplete="username">
-      <label for="loginPassword">पासवर्ड</label>
-      <input type="password" id="loginPassword" required autocomplete="current-password">
-      <button type="submit">लॉगिन करें</button>
-      <p id="loginMsg" class="msg"></p>
-    </form>
-  </section>
+    <!-- Login -->
+    <section id="loginSection" class="admin-section login-box">
+      <h2>एडमिन लॉगिन</h2>
 
-  <!-- DASHBOARD -->
-  <div id="dashboard" hidden>
-    <header class="admin-header">
-      <div>
-        <strong>राजलक्ष्मी वाटर बोरिंग — एडमिन पैनल</strong>
-        <div id="userEmail" class="hint" style="color:#cbd5e1"></div>
-      </div>
-      <button type="button" id="logoutBtn">लॉगआउट</button>
-    </header>
+      <form id="loginForm">
+        <label for="loginEmail">ईमेल</label>
+        <input
+          type="email"
+          id="loginEmail"
+          required
+          autocomplete="username"
+        >
 
-    <!-- बिज़नेस डिटेल्स -->
-    <section class="admin-section">
-      <h2>बिज़नेस डिटेल्स</h2>
-      <form id="detailsForm">
-        <label for="business_name">बिज़नेस नाम (English)</label>
-        <input id="business_name" name="business_name">
+        <label for="loginPassword">पासवर्ड</label>
+        <input
+          type="password"
+          id="loginPassword"
+          required
+          autocomplete="current-password"
+        >
 
-        <label for="business_name_hi">बिज़नेस नाम (हिंदी)</label>
-        <input id="business_name_hi" name="business_name_hi">
-
-        <label for="owner_name">मालिक का नाम</label>
-        <input id="owner_name" name="owner_name">
-
-        <label for="phone">फ़ोन नंबर</label>
-        <input id="phone" name="phone">
-
-        <label for="whatsapp">WhatsApp नंबर (सिर्फ अंक, देश कोड सहित)</label>
-        <input id="whatsapp" name="whatsapp">
-
-        <label for="address">पता</label>
-        <textarea id="address" name="address" rows="2"></textarea>
-
-        <label for="experience">अनुभव</label>
-        <input id="experience" name="experience">
-
-        <label for="working_hours">काम के घंटे</label>
-        <input id="working_hours" name="working_hours">
-
-        <button type="submit">डिटेल्स सेव करें</button>
-        <p id="detailsMsg" class="msg"></p>
+        <button type="submit">लॉगिन करें</button>
+        <p id="loginMsg" class="msg"></p>
       </form>
     </section>
 
-    <!-- रेट्स -->
-    <section class="admin-section">
-      <h2>बोरिंग रेट्स</h2>
-      <form id="ratesForm">
-        <label for="rate_6inch">6 इंच बोरिंग रेट / मैसेज</label>
-        <input id="rate_6inch" name="rate_6inch">
+    <!-- Admin dashboard -->
+    <div id="dashboard" hidden>
 
-        <label for="rate_8inch">8 इंच बोरिंग रेट / मैसेज</label>
-        <input id="rate_8inch" name="rate_8inch">
+      <header class="admin-header">
+        <div>
+          <strong>राजलक्ष्मी वाटर बोरिंग — एडमिन पैनल</strong>
+          <div id="userEmail" class="hint" style="color: #cbd5e1;"></div>
+        </div>
 
-        <label for="rate_custom">कस्टम / स्पेशल बोरिंग रेट</label>
-        <input id="rate_custom" name="rate_custom">
+        <button type="button" id="logoutBtn">लॉगआउट</button>
+      </header>
 
-        <button type="submit">रेट्स सेव करें</button>
-        <p id="ratesMsg" class="msg"></p>
-      </form>
-    </section>
+      <!-- Business details -->
+      <section class="admin-section">
+        <h2>बिज़नेस डिटेल्स</h2>
 
-    <!-- फोटो -->
-    <section class="admin-section">
-      <h2>📷 फोटो गैलरी मैनेजमेंट</h2>
-      <form id="photoForm">
-        <label for="photoFiles">फोटो चुनें (एक साथ कई चुन सकते हैं)</label>
-        <input type="file" id="photoFiles" accept="image/*" multiple>
-        <p class="hint">JPG, PNG, WebP — हर फोटो Max 5MB</p>
+        <form id="detailsForm">
+          <label for="business_name">बिज़नेस नाम (English)</label>
+          <input id="business_name" name="business_name">
 
-        <label for="photoCaption">नाम / विवरण (खाली छोड़ें तो फाइल का नाम लिया जाएगा)</label>
-        <input type="text" id="photoCaption">
-        <p class="hint">एक से ज़्यादा फोटो हों तो नाम के आगे 1, 2, 3 लग जाएगा।</p>
+          <label for="business_name_hi">बिज़नेस नाम (हिंदी)</label>
+          <input id="business_name_hi" name="business_name_hi">
 
-        <button type="submit">फोटो अपलोड करें</button>
-        <p id="photoMsg" class="msg"></p>
-      </form>
+          <label for="owner_name">मालिक का नाम</label>
+          <input id="owner_name" name="owner_name">
 
-      <h3>मौजूदा फोटोज़</h3>
-      <div id="photoList" class="media-grid"></div>
-    </section>
+          <label for="phone">फ़ोन नंबर</label>
+          <input id="phone" name="phone">
 
-    <!-- वीडियो -->
-    <section class="admin-section">
-      <h2>🎬 वीडियो मैनेजमेंट</h2>
-      <form id="videoForm">
-        <label for="videoFiles">वीडियो चुनें (एक साथ कई चुन सकते हैं)</label>
-        <input type="file" id="videoFiles" accept="video/mp4,video/webm" multiple>
-        <p class="hint">MP4 या WebM — हर वीडियो Max 30MB</p>
+          <label for="whatsapp">WhatsApp नंबर (देश कोड सहित)</label>
+          <input id="whatsapp" name="whatsapp">
 
-        <label for="videoTitle">शीर्षक (खाली छोड़ें तो फाइल का नाम लिया जाएगा)</label>
-        <input type="text" id="videoTitle">
-        <p class="hint">एक से ज़्यादा वीडियो हों तो शीर्षक के आगे 1, 2, 3 लग जाएगा।</p>
+          <label for="address">पता</label>
+          <textarea id="address" name="address" rows="2"></textarea>
 
-        <button type="submit">वीडियो अपलोड करें</button>
-        <p id="videoMsg" class="msg"></p>
-      </form>
+          <label for="experience">अनुभव</label>
+          <input id="experience" name="experience">
 
-      <h3>मौजूदा वीडियो</h3>
-      <div id="videoList" class="media-grid"></div>
-    </section>
+          <label for="working_hours">काम के घंटे</label>
+          <input id="working_hours" name="working_hours">
+
+          <button type="submit">डिटेल्स सेव करें</button>
+          <p id="detailsMsg" class="msg"></p>
+        </form>
+      </section>
+
+      <!-- Rates -->
+      <section class="admin-section">
+        <h2>बोरिंग रेट्स</h2>
+
+        <form id="ratesForm">
+          <label for="rate_6inch">6 इंच बोरिंग रेट / मैसेज</label>
+          <input id="rate_6inch" name="rate_6inch">
+
+          <label for="rate_8inch">8 इंच बोरिंग रेट / मैसेज</label>
+          <input id="rate_8inch" name="rate_8inch">
+
+          <label for="rate_custom">कस्टम / स्पेशल बोरिंग रेट</label>
+          <input id="rate_custom" name="rate_custom">
+
+          <button type="submit">रेट्स सेव करें</button>
+          <p id="ratesMsg" class="msg"></p>
+        </form>
+      </section>
+
+      <!-- Photos -->
+      <section class="admin-section">
+        <h2>📷 फोटो गैलरी मैनेजमेंट</h2>
+
+        <form id="photoForm">
+          <label for="photoFiles">फोटो चुनें — एक बार में कई चुन सकते हैं</label>
+          <input
+            type="file"
+            id="photoFiles"
+            accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.bmp,.heic,.heif,.avif,.tif,.tiff,.svg"
+            multiple
+          >
+
+          <p class="hint">
+            सामान्य image formats: JPG, JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF,
+            AVIF, TIFF, SVG — हर फोटो अधिकतम 50MB
+          </p>
+
+          <label for="photoCaption">नाम / विवरण (खाली छोड़ें तो फाइल का नाम लिया जाएगा)</label>
+          <input type="text" id="photoCaption">
+
+          <p class="hint">
+            कई फोटो चुनने पर दिए गए नाम के आगे 1, 2, 3 आदि जुड़ेंगे।
+          </p>
+
+          <button type="submit">फोटो अपलोड करें</button>
+          <p id="photoMsg" class="msg"></p>
+        </form>
+
+        <h3>मौजूदा फोटोज़</h3>
+        <div id="photoList" class="media-grid"></div>
+      </section>
+
+      <!-- Videos -->
+      <section class="admin-section">
+        <h2>🎬 वीडियो मैनेजमेंट</h2>
+
+        <form id="videoForm">
+          <label for="videoFiles">वीडियो चुनें — एक बार में कई चुन सकते हैं</label>
+          <input
+            type="file"
+            id="videoFiles"
+            accept="video/*,.mp4,.webm,.mov,.mkv,.avi,.3gp,.m4v,.wmv,.flv,.mpg,.mpeg"
+            multiple
+          >
+
+          <p class="hint">
+            सामान्य video formats: MP4, WebM, MOV, MKV, AVI, 3GP, M4V,
+            WMV, FLV, MPG/MPEG — हर वीडियो अधिकतम 50MB
+          </p>
+
+          <label for="videoTitle">शीर्षक (खाली छोड़ें तो फाइल का नाम लिया जाएगा)</label>
+          <input type="text" id="videoTitle">
+
+          <p class="hint">
+            कई वीडियो चुनने पर दिए गए शीर्षक के आगे 1, 2, 3 आदि जुड़ेंगे।
+          </p>
+
+          <button type="submit">वीडियो अपलोड करें</button>
+          <p id="videoMsg" class="msg"></p>
+        </form>
+
+        <h3>मौजूदा वीडियो</h3>
+        <div id="videoList" class="media-grid"></div>
+      </section>
+
+    </div>
   </div>
-</div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="admin.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="admin.js"></script>
 </body>
 </html>

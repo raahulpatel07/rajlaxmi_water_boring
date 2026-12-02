@@ -5,8 +5,20 @@ const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const DETAIL_KEYS = ['business_name', 'business_name_hi', 'owner_name', 'phone', 'whatsapp', 'address', 'experience', 'working_hours'];
 const RATE_KEYS = ['rate_6inch', 'rate_8inch', 'rate_custom'];
-const PHOTO_MAX = 5 * 1024 * 1024;
-const VIDEO_MAX = 30 * 1024 * 1024;
+const PHOTO_MAX = 50 * 1024 * 1024;
+const VIDEO_MAX = 50 * 1024 * 1024;
+
+const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif|tiff?|svg)$/i;
+const VIDEO_EXT = /\.(mp4|webm|mov|mkv|avi|3gp|m4v|wmv|flv|mpe?g)$/i;
+
+const EXT_MIME = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+  webp: 'image/webp', bmp: 'image/bmp', heic: 'image/heic', heif: 'image/heif',
+  avif: 'image/avif', tif: 'image/tiff', tiff: 'image/tiff', svg: 'image/svg+xml',
+  mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
+  mkv: 'video/x-matroska', avi: 'video/x-msvideo', '3gp': 'video/3gpp',
+  wmv: 'video/x-ms-wmv', flv: 'video/x-flv', mpg: 'video/mpeg', mpeg: 'video/mpeg'
+};
 
 let currentUser = null;
 
@@ -26,6 +38,19 @@ function showMsg(id, text, type = 'success') {
 
 function baseName(fileName) {
   return fileName.replace(/\.[^.]+$/, '');
+}
+
+function isAllowedFile(file, kind) {
+  if (kind === 'photo') {
+    return (file.type && file.type.startsWith('image/')) || IMAGE_EXT.test(file.name);
+  }
+  return (file.type && file.type.startsWith('video/')) || VIDEO_EXT.test(file.name);
+}
+
+function guessContentType(file) {
+  if (file.type) return file.type;
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  return EXT_MIME[ext] || 'application/octet-stream';
 }
 
 /* ---------- LOGIN ---------- */
@@ -177,13 +202,13 @@ function renderList(containerId, rows, kind) {
   }).join('');
 }
 
-/* ---------- UPLOAD (multiple) ---------- */
+/* ---------- UPLOAD (multiple, any type) ---------- */
 
 async function uploadMedia(kind, form) {
   const isPhoto = kind === 'photo';
   const cfg = isPhoto
-    ? { bucket: 'gallery', table: 'gallery_photos', input: 'photoFiles', text: 'photoCaption', msg: 'photoMsg', max: PHOTO_MAX, mime: 'image/', label: 'फोटो' }
-    : { bucket: 'videos', table: 'gallery_videos', input: 'videoFiles', text: 'videoTitle', msg: 'videoMsg', max: VIDEO_MAX, mime: 'video/', label: 'वीडियो' };
+    ? { bucket: 'gallery', table: 'gallery_photos', input: 'photoFiles', text: 'photoCaption', msg: 'photoMsg', max: PHOTO_MAX, label: 'फोटो' }
+    : { bucket: 'videos', table: 'gallery_videos', input: 'videoFiles', text: 'videoTitle', msg: 'videoMsg', max: VIDEO_MAX, label: 'वीडियो' };
 
   const files = Array.from($(cfg.input).files);
   if (!files.length) {
@@ -202,20 +227,25 @@ async function uploadMedia(kind, form) {
     const file = files[i];
     showMsg(cfg.msg, `${i + 1}/${files.length} अपलोड हो रही है: ${file.name}`, 'info');
 
-    if (!file.type.startsWith(cfg.mime)) {
+    if (!isAllowedFile(file, kind)) {
       failed.push(`${file.name} (गलत फाइल टाइप)`);
       continue;
     }
     if (file.size > cfg.max) {
-      failed.push(`${file.name} (साइज़ बहुत बड़ा)`);
+      failed.push(`${file.name} (साइज़ 50MB से बड़ा है)`);
       continue;
     }
 
-    const path = `${Date.now()}_${i}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const path = `${Date.now()}_${i}_${safeName}`;
 
     const { error: upErr } = await db.storage
       .from(cfg.bucket)
-      .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+      .upload(path, file, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: guessContentType(file)
+      });
     if (upErr) {
       failed.push(`${file.name} (${upErr.message})`);
       continue;
