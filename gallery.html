@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gallery | Rajlaxmi Water Boring</title>
+    <meta name="robots" content="noindex, follow">
+    <link rel="icon" href="images/logo.webp">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .gallery-page {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px 16px 60px;
+        }
+        .gallery-page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 16px;
+        }
+        .gallery-page-header a {
+            text-decoration: none;
+            color: inherit;
+            font-weight: 600;
+        }
+        .gallery-page-header .gallery-page-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .gallery-page-actions button {
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid currentColor;
+            background: transparent;
+            color: inherit;
+        }
+        .gallery-page h1 {
+            font-size: 1.6rem;
+            margin: 10px 0 4px;
+        }
+    </style>
+</head>
+<body data-page="gallery" data-theme="dark">
+
+    <header class="gallery-page-header">
+        <a href="index.html" data-hi="← होम पेज" data-en="← Home page">← होम पेज</a>
+        <div class="gallery-page-actions">
+            <button id="themeBtn" type="button" aria-label="Theme">☀️</button>
+            <button id="languageBtn" type="button" aria-label="Language">EN</button>
+        </div>
+    </header>
+
+    <main class="gallery-page">
+
+        <h1 data-hi="राजलक्ष्मी वाटर बोरिंग गैलरी" data-en="Rajlaxmi Water Boring Gallery">राजलक्ष्मी वाटर बोरिंग गैलरी</h1>
+
+        <section id="allPhotos"></section>
+
+        <section id="allVideos"></section>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>
