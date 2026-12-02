@@ -1,406 +1,307 @@
-"use strict";
+const SUPABASE_URL = 'https://ivjzxfvdvfmutpqqbgip.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_DasIbz-QepDA8esBYvTCBA_qGOnSkWA';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-document.addEventListener("DOMContentLoaded", function () {
-    const supabase = window.getRajlaxmiSupabase ? window.getRajlaxmiSupabase() : null;
+const DETAIL_KEYS = ['business_name', 'business_name_hi', 'owner_name', 'phone', 'whatsapp', 'address', 'experience', 'working_hours'];
+const RATE_KEYS = ['rate_6inch', 'rate_8inch', 'rate_custom'];
+const PHOTO_MAX = 5 * 1024 * 1024;
+const VIDEO_MAX = 30 * 1024 * 1024;
 
-    // Elements
-    const toast = document.getElementById("admin-toast");
-    const loginSection = document.getElementById("login-section");
-    const dashboardSection = document.getElementById("dashboard-section");
-    const loginForm = document.getElementById("admin-login-form");
-    const logoutBtn = document.getElementById("admin-logout-btn");
-    const userEmailSpan = document.getElementById("admin-user-email");
+let currentUser = null;
 
-    // Forms
-    const businessForm = document.getElementById("business-settings-form");
-    const ratesForm = document.getElementById("rates-settings-form");
-    const photoForm = document.getElementById("photo-upload-form");
-    const videoForm = document.getElementById("video-upload-form");
+const $ = (id) => document.getElementById(id);
 
-    // Grids
-    const photosGrid = document.getElementById("admin-photos-grid");
-    const videosGrid = document.getElementById("admin-videos-grid");
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
 
-    // Toast helper
-    function showToast(msg, type = "success") {
-        toast.textContent = msg;
-        toast.className = `admin-toast ${type}`;
-        setTimeout(() => {
-            toast.className = "admin-toast";
-        }, 4000);
-    }
+function showMsg(id, text, type = 'success') {
+  const el = $(id);
+  el.textContent = text;
+  el.className = 'msg ' + type;
+}
 
-    if (!supabase) {
-        showToast("Supabase config not found! Check supabase-config.js", "error");
-        return;
-    }
+function baseName(fileName) {
+  return fileName.replace(/\.[^.]+$/, '');
+}
 
-    // Tabs logic
-    const tabBtns = document.querySelectorAll(".tab-btn");
-    const tabContents = document.querySelectorAll(".tab-content");
+/* ---------- LOGIN ---------- */
 
-    tabBtns.forEach(btn => {
-        btn.addEventListener("click", () => {
-            tabBtns.forEach(b => b.classList.remove("active"));
-            tabContents.forEach(c => c.classList.remove("active"));
+function showLogin() {
+  $('loginSection').hidden = false;
+  $('dashboard').hidden = true;
+}
 
-            btn.classList.add("active");
-            const target = document.getElementById(btn.getAttribute("data-tab"));
-            if (target) target.classList.add("active");
-        });
-    });
+async function enterDashboard(user) {
+  const { data, error } = await db
+    .from('admin_users')
+    .select('user_id')
+    .eq('user_id', user.id)
+    .maybeSingle();
 
-    // Check Auth State
-    async function checkAuth() {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session && session.user) {
-            userEmailSpan.textContent = `लॉगिन: ${session.user.email}`;
-            logoutBtn.style.display = "inline-block";
-            loginSection.style.display = "none";
-            dashboardSection.style.display = "block";
-            loadAllData();
-        } else {
-            userEmailSpan.textContent = "लॉगिन नहीं है";
-            logoutBtn.style.display = "none";
-            loginSection.style.display = "block";
-            dashboardSection.style.display = "none";
-        }
-    }
+  if (error || !data) {
+    await db.auth.signOut();
+    showLogin();
+    showMsg('loginMsg', 'आपके पास एडमिन एक्सेस नहीं है।', 'error');
+    return;
+  }
 
-    // Login Handler
-    loginForm.addEventListener("submit", async function (e) {
-        e.preventDefault();
-        const email = document.getElementById("login-email").value.trim();
-        const password = document.getElementById("login-password").value;
-        const submitBtn = document.getElementById("login-submit-btn");
+  currentUser = user;
+  $('userEmail').textContent = user.email;
+  $('loginSection').hidden = true;
+  $('dashboard').hidden = false;
 
-        submitBtn.disabled = true;
-        submitBtn.textContent = "लॉगिन हो रहा है...";
+  await Promise.all([loadSettings(), loadPhotos(), loadVideos()]);
+}
 
-        try {
-            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-            if (error) throw error;
+async function init() {
+  const { data } = await db.auth.getSession();
+  if (data.session) {
+    await enterDashboard(data.session.user);
+  } else {
+    showLogin();
+  }
+}
 
-            showToast("लॉगिन सफल रहा! Welcome Raju Patel ji.", "success");
-            checkAuth();
-        } catch (err) {
-            showToast("लॉगिन असफल: " + (err.message || "Invalid credentials"), "error");
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = "लॉगिन करें (Sign In)";
-        }
-    });
-
-    // Logout Handler
-    logoutBtn.addEventListener("click", async function () {
-        await supabase.auth.signOut();
-        showToast("लॉगआउट हो गया।", "success");
-        checkAuth();
-    });
-
-    // Load All Data
-    function loadAllData() {
-        loadSettings();
-        loadPhotos();
-        loadVideos();
-    }
-
-    // 1. Load Settings
-    async function loadSettings() {
-        try {
-            const { data, error } = await supabase.from("site_settings").select("*");
-            if (error) throw error;
-
-            const map = {};
-            data.forEach(item => { map[item.key] = item.value; });
-
-            if (map.business_name) document.getElementById("setting-business-name").value = map.business_name;
-            if (map.business_name_hi) document.getElementById("setting-business-name-hi").value = map.business_name_hi;
-            if (map.owner_name) document.getElementById("setting-owner-name").value = map.owner_name;
-            if (map.phone) document.getElementById("setting-phone").value = map.phone;
-            if (map.whatsapp) document.getElementById("setting-whatsapp").value = map.whatsapp;
-            if (map.experience) document.getElementById("setting-experience").value = map.experience;
-            if (map.address) document.getElementById("setting-address").value = map.address;
-            if (map.working_hours) document.getElementById("setting-working-hours").value = map.working_hours;
-
-            if (map.rate_6inch) document.getElementById("setting-rate-6inch").value = map.rate_6inch;
-            if (map.rate_8inch) document.getElementById("setting-rate-8inch").value = map.rate_8inch;
-            if (map.rate_custom) document.getElementById("setting-rate-custom").value = map.rate_custom;
-        } catch (err) {
-            console.error("Settings load error:", err);
-        }
-    }
-
-    // Save Settings Helper
-    async function saveSettingsBatch(settingsObj, btnId, btnText) {
-        const btn = document.getElementById(btnId);
-        btn.disabled = true;
-        btn.textContent = "सेव हो रहा है...";
-
-        try {
-            const updates = Object.keys(settingsObj).map(k => ({
-                key: k,
-                value: settingsObj[k],
-                updated_at: new Date().toISOString()
-            }));
-
-            const { error } = await supabase.from("site_settings").upsert(updates);
-            if (error) throw error;
-
-            showToast("डिटेल्स सफलतापूर्वक सेव हो गई!", "success");
-        } catch (err) {
-            showToast("सेव करने में त्रुटि: " + err.message, "error");
-        } finally {
-            btn.disabled = false;
-            btn.textContent = btnText;
-        }
-    }
-
-    // Save Business Settings Form
-    businessForm.addEventListener("submit", function (e) {
-        e.preventDefault();
-        const settings = {
-            business_name: document.getElementById("setting-business-name").value.trim(),
-            business_name_hi: document.getElementById("setting-business-name-hi").value.trim(),
-            owner_name: document.getElementById("setting-owner-name").value.trim(),
-            phone: document.getElementById("setting-phone").value.trim(),
-            whatsapp: document.getElementById("setting-whatsapp").value.trim(),
-            experience: document.getElementById("setting-experience").value.trim(),
-            address: document.getElementById("setting-address").value.trim(),
-            working_hours: document.getElementById("setting-working-hours").value.trim()
-        };
-        saveSettingsBatch(settings, "save-business-btn", "💾 बिज़नेस डिटेल्स सेव करें");
-    });
-
-    // Save Rates Form
-    ratesForm.addEventListener("submit", function (e) {
-        e.preventDefault();
-        const settings = {
-            rate_6inch: document.getElementById("setting-rate-6inch").value.trim(),
-            rate_8inch: document.getElementById("setting-rate-8inch").value.trim(),
-            rate_custom: document.getElementById("setting-rate-custom").value.trim()
-        };
-        saveSettingsBatch(settings, "save-rates-btn", "💾 रेट्स सेव करें");
-    });
-
-    // 2. Load Photos
-    async function loadPhotos() {
-        photosGrid.innerHTML = "<p class='loading-text'>फोटोज लोड हो रही हैं...</p>";
-        try {
-            const { data, error } = await supabase
-                .from("gallery_photos")
-                .select("*")
-                .order("created_at", { ascending: false });
-
-            if (error) throw error;
-
-            if (!data || data.length === 0) {
-                photosGrid.innerHTML = "<p class='loading-text'>अभी कोई फोटो नहीं है। ऊपर से नई फोटो अपलोड करें।</p>";
-                return;
-            }
-
-            photosGrid.innerHTML = "";
-            data.forEach(p => {
-                const card = document.createElement("div");
-                card.className = "admin-item-card";
-                card.innerHTML = `
-                    <img src="${p.photo_url}" alt="${p.caption || 'Photo'}" class="admin-item-preview" loading="lazy">
-                    <div class="admin-item-info">
-                        <p class="admin-item-title">${p.caption || 'No caption'}</p>
-                        <span class="admin-item-date">${new Date(p.created_at).toLocaleDateString()}</span>
-                        <button class="btn-danger-sm delete-photo-btn" data-id="${p.id}" data-path="${p.storage_path || ''}">🗑️ डिलीट करें</button>
-                    </div>
-                `;
-                photosGrid.appendChild(card);
-            });
-
-            // Delete buttons
-            document.querySelectorAll(".delete-photo-btn").forEach(b => {
-                b.addEventListener("click", () => deletePhoto(b.dataset.id, b.dataset.path));
-            });
-        } catch (err) {
-            photosGrid.innerHTML = `<p class='loading-text error'>फोटोज लोड नहीं हो पाईं: ${err.message}</p>`;
-        }
-    }
-
-    // Upload Photo
-    photoForm.addEventListener("submit", async function (e) {
-        e.preventDefault();
-        const fileInput = document.getElementById("photo-file-input");
-        const captionInput = document.getElementById("photo-caption-input");
-        const btn = document.getElementById("upload-photo-btn");
-
-        if (!fileInput.files || fileInput.files.length === 0) {
-            showToast("कृपया एक फोटो फ़ाइल चुनें", "error");
-            return;
-        }
-
-        const file = fileInput.files[0];
-        const caption = captionInput.value.trim();
-        const fileExt = file.name.split('.').pop();
-        const filePath = `photo_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
-
-        btn.disabled = true;
-        btn.textContent = "अपलोड हो रहा है...";
-
-        try {
-            // Upload to storage
-            const { error: uploadErr } = await supabase.storage.from("gallery").upload(filePath, file);
-            if (uploadErr) throw uploadErr;
-
-            // Get Public URL
-            const { data: urlData } = supabase.storage.from("gallery").getPublicUrl(filePath);
-
-            // Insert in table
-            const { error: dbErr } = await supabase.from("gallery_photos").insert([{
-                photo_url: urlData.publicUrl,
-                storage_path: filePath,
-                caption: caption || "राजलक्ष्मी वाटर बोरिंग"
-            }]);
-
-            if (dbErr) throw dbErr;
-
-            showToast("फोटो सफलतापूर्वक अपलोड हो गई!", "success");
-            photoForm.reset();
-            loadPhotos();
-        } catch (err) {
-            showToast("अपलोड त्रुटि: " + err.message, "error");
-        } finally {
-            btn.disabled = false;
-            btn.textContent = "📤 फोटो अपलोड करें";
-        }
-    });
-
-    // Delete Photo
-    async function deletePhoto(id, storagePath) {
-        if (!confirm("क्या आप वाकई यह फोटो डिलीट करना चाहते हैं?")) return;
-
-        try {
-            if (storagePath) {
-                await supabase.storage.from("gallery").remove([storagePath]);
-            }
-            const { error } = await supabase.from("gallery_photos").delete().eq("id", id);
-            if (error) throw error;
-
-            showToast("फोटो डिलीट हो गई।", "success");
-            loadPhotos();
-        } catch (err) {
-            showToast("डिलीट करने में त्रुटि: " + err.message, "error");
-        }
-    }
-
-    // 3. Load Videos
-    async function loadVideos() {
-        videosGrid.innerHTML = "<p class='loading-text'>वीडियोज़ लोड हो रहे हैं...</p>";
-        try {
-            const { data, error } = await supabase
-                .from("gallery_videos")
-                .select("*")
-                .order("created_at", { ascending: false });
-
-            if (error) throw error;
-
-            if (!data || data.length === 0) {
-                videosGrid.innerHTML = "<p class='loading-text'>अभी कोई वीडियो नहीं है। ऊपर से नया वीडियो जोड़ें।</p>";
-                return;
-            }
-
-            videosGrid.innerHTML = "";
-            data.forEach(v => {
-                const card = document.createElement("div");
-                card.className = "admin-item-card";
-                card.innerHTML = `
-                    <video src="${v.video_url}" class="admin-item-preview" controls preload="metadata"></video>
-                    <div class="admin-item-info">
-                        <p class="admin-item-title">${v.title || 'Untitled Video'}</p>
-                        <span class="admin-item-date">${new Date(v.created_at).toLocaleDateString()}</span>
-                        <button class="btn-danger-sm delete-video-btn" data-id="${v.id}" data-path="${v.storage_path || ''}">🗑️ डिलीट करें</button>
-                    </div>
-                `;
-                videosGrid.appendChild(card);
-            });
-
-            // Delete buttons
-            document.querySelectorAll(".delete-video-btn").forEach(b => {
-                b.addEventListener("click", () => deleteVideo(b.dataset.id, b.dataset.path));
-            });
-        } catch (err) {
-            videosGrid.innerHTML = `<p class='loading-text error'>वीडियोज़ लोड नहीं हो पाए: ${err.message}</p>`;
-        }
-    }
-
-    // Upload Video
-    videoForm.addEventListener("submit", async function (e) {
-        e.preventDefault();
-        const fileInput = document.getElementById("video-file-input");
-        const urlInput = document.getElementById("video-url-input");
-        const titleInput = document.getElementById("video-title-input");
-        const btn = document.getElementById("upload-video-btn");
-
-        const title = titleInput.value.trim();
-        const file = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
-        const directUrl = urlInput.value.trim();
-
-        if (!file && !directUrl) {
-            showToast("कृपया कोई वीडियो फ़ाइल चुनें या डायरेक्ट URL डालें", "error");
-            return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = "अपलोड हो रहा है (कृपया प्रतीक्षा करें)...";
-
-        try {
-            let finalVideoUrl = directUrl;
-            let storagePath = null;
-
-            if (file) {
-                const fileExt = file.name.split('.').pop();
-                storagePath = `video_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
-
-                const { error: uploadErr } = await supabase.storage.from("videos").upload(storagePath, file);
-                if (uploadErr) throw uploadErr;
-
-                const { data: urlData } = supabase.storage.from("videos").getPublicUrl(storagePath);
-                finalVideoUrl = urlData.publicUrl;
-            }
-
-            const { error: dbErr } = await supabase.from("gallery_videos").insert([{
-                title: title,
-                video_url: finalVideoUrl,
-                storage_path: storagePath
-            }]);
-
-            if (dbErr) throw dbErr;
-
-            showToast("वीडियो सफलतापूर्वक जुड़ गया!", "success");
-            videoForm.reset();
-            loadVideos();
-        } catch (err) {
-            showToast("वीडियो अपलोड त्रुटि: " + err.message, "error");
-        } finally {
-            btn.disabled = false;
-            btn.textContent = "📤 वीडियो जोड़ें";
-        }
-    });
-
-    // Delete Video
-    async function deleteVideo(id, storagePath) {
-        if (!confirm("क्या आप वाकई यह वीडियो डिलीट करना चाहते हैं?")) return;
-
-        try {
-            if (storagePath) {
-                await supabase.storage.from("videos").remove([storagePath]);
-            }
-            const { error } = await supabase.from("gallery_videos").delete().eq("id", id);
-            if (error) throw error;
-
-            showToast("वीडियो डिलीट हो गया।", "success");
-            loadVideos();
-        } catch (err) {
-            showToast("डिलीट त्रुटि: " + err.message, "error");
-        }
-    }
-
-    // Initial check
-    checkAuth();
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showMsg('loginMsg', 'लॉगिन हो रहा है...', 'info');
+  const { data, error } = await db.auth.signInWithPassword({
+    email: $('loginEmail').value.trim(),
+    password: $('loginPassword').value
+  });
+  if (error) {
+    showMsg('loginMsg', 'लॉगिन विफल: ' + error.message, 'error');
+    return;
+  }
+  await enterDashboard(data.user);
 });
+
+$('logoutBtn').addEventListener('click', async () => {
+  await db.auth.signOut();
+  currentUser = null;
+  showLogin();
+});
+
+/* ---------- SETTINGS ---------- */
+
+async function loadSettings() {
+  const { data, error } = await db.from('site_settings').select('key,value');
+  if (error) {
+    showMsg('detailsMsg', 'सेटिंग्स लोड नहीं हुईं: ' + error.message, 'error');
+    return;
+  }
+  const map = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
+  [...DETAIL_KEYS, ...RATE_KEYS].forEach((key) => {
+    const el = document.querySelector(`[name="${key}"]`);
+    if (el) el.value = map[key] ?? '';
+  });
+}
+
+async function saveSettings(keys, msgId) {
+  const now = new Date().toISOString();
+  const rows = keys.map((key) => ({
+    key,
+    value: document.querySelector(`[name="${key}"]`).value.trim(),
+    updated_at: now
+  }));
+  const { error } = await db.from('site_settings').upsert(rows, { onConflict: 'key' });
+  if (error) {
+    showMsg(msgId, 'सेव नहीं हुआ: ' + error.message, 'error');
+    return;
+  }
+  showMsg(msgId, 'सफलतापूर्वक सेव हो गया!', 'success');
+}
+
+$('detailsForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  saveSettings(DETAIL_KEYS, 'detailsMsg');
+});
+
+$('ratesForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  saveSettings(RATE_KEYS, 'ratesMsg');
+});
+
+/* ---------- LISTS ---------- */
+
+async function loadPhotos() {
+  const { data, error } = await db
+    .from('gallery_photos')
+    .select('id,caption,title,photo_url,storage_path,created_at')
+    .order('created_at', { ascending: false });
+  if (error) {
+    showMsg('photoMsg', 'फोटो लिस्ट लोड नहीं हुई: ' + error.message, 'error');
+    return;
+  }
+  renderList('photoList', data || [], 'photo');
+}
+
+async function loadVideos() {
+  const { data, error } = await db
+    .from('gallery_videos')
+    .select('id,title,video_url,storage_path,created_at')
+    .order('created_at', { ascending: false });
+  if (error) {
+    showMsg('videoMsg', 'वीडियो लिस्ट लोड नहीं हुई: ' + error.message, 'error');
+    return;
+  }
+  renderList('videoList', data || [], 'video');
+}
+
+function renderList(containerId, rows, kind) {
+  const box = $(containerId);
+  if (!rows.length) {
+    box.innerHTML = `<p class="empty">अभी कोई ${kind === 'photo' ? 'फोटो' : 'वीडियो'} नहीं है।</p>`;
+    return;
+  }
+
+  box.innerHTML = rows.map((r) => {
+    const name = kind === 'photo' ? (r.caption || r.title || 'बिना नाम') : (r.title || 'बिना नाम');
+    const preview = kind === 'photo'
+      ? `<img src="${esc(r.photo_url)}" alt="${esc(name)}">`
+      : `<video src="${esc(r.video_url)}" muted preload="metadata"></video>`;
+
+    return `
+      <div class="media-item">
+        ${preview}
+        <p>${esc(name)}</p>
+        <button type="button" class="del-btn"
+          data-kind="${kind}"
+          data-id="${esc(r.id)}"
+          data-path="${esc(r.storage_path || '')}">डिलीट करें</button>
+      </div>`;
+  }).join('');
+}
+
+/* ---------- UPLOAD (multiple) ---------- */
+
+async function uploadMedia(kind, form) {
+  const isPhoto = kind === 'photo';
+  const cfg = isPhoto
+    ? { bucket: 'gallery', table: 'gallery_photos', input: 'photoFiles', text: 'photoCaption', msg: 'photoMsg', max: PHOTO_MAX, mime: 'image/', label: 'फोटो' }
+    : { bucket: 'videos', table: 'gallery_videos', input: 'videoFiles', text: 'videoTitle', msg: 'videoMsg', max: VIDEO_MAX, mime: 'video/', label: 'वीडियो' };
+
+  const files = Array.from($(cfg.input).files);
+  if (!files.length) {
+    showMsg(cfg.msg, `कृपया ${cfg.label} चुनें।`, 'error');
+    return;
+  }
+
+  const submitBtn = form.querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+
+  const baseText = $(cfg.text).value.trim();
+  let okCount = 0;
+  const failed = [];
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    showMsg(cfg.msg, `${i + 1}/${files.length} अपलोड हो रही है: ${file.name}`, 'info');
+
+    if (!file.type.startsWith(cfg.mime)) {
+      failed.push(`${file.name} (गलत फाइल टाइप)`);
+      continue;
+    }
+    if (file.size > cfg.max) {
+      failed.push(`${file.name} (साइज़ बहुत बड़ा)`);
+      continue;
+    }
+
+    const path = `${Date.now()}_${i}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+
+    const { error: upErr } = await db.storage
+      .from(cfg.bucket)
+      .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+    if (upErr) {
+      failed.push(`${file.name} (${upErr.message})`);
+      continue;
+    }
+
+    const { data: urlData } = db.storage.from(cfg.bucket).getPublicUrl(path);
+    const label = baseText
+      ? (files.length > 1 ? `${baseText} ${i + 1}` : baseText)
+      : baseName(file.name);
+
+    const row = isPhoto
+      ? { title: label, caption: label, photo_url: urlData.publicUrl, storage_path: path, uploaded_by: currentUser.id }
+      : { title: label, video_url: urlData.publicUrl, storage_path: path };
+
+    const { error: dbErr } = await db.from(cfg.table).insert(row);
+    if (dbErr) {
+      await db.storage.from(cfg.bucket).remove([path]);
+      failed.push(`${file.name} (${dbErr.message})`);
+      continue;
+    }
+    okCount++;
+  }
+
+  $(cfg.input).value = '';
+  $(cfg.text).value = '';
+  submitBtn.disabled = false;
+
+  if (isPhoto) await loadPhotos();
+  else await loadVideos();
+
+  if (failed.length === 0) {
+    showMsg(cfg.msg, `${okCount} ${cfg.label} सफलतापूर्वक अपलोड हो गई!`, 'success');
+  } else {
+    showMsg(cfg.msg, `${okCount} अपलोड हुईं। असफल: ${failed.join('; ')}`, 'error');
+  }
+}
+
+$('photoForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  uploadMedia('photo', e.target);
+});
+
+$('videoForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  uploadMedia('video', e.target);
+});
+
+/* ---------- DELETE (admin only) ---------- */
+
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.del-btn');
+  if (!btn) return;
+
+  const isPhoto = btn.dataset.kind === 'photo';
+  const id = btn.dataset.id;
+  const path = btn.dataset.path;
+  const table = isPhoto ? 'gallery_photos' : 'gallery_videos';
+  const bucket = isPhoto ? 'gallery' : 'videos';
+  const msgId = isPhoto ? 'photoMsg' : 'videoMsg';
+
+  if (!confirm(`यह ${isPhoto ? 'फोटो' : 'वीडियो'} हमेशा के लिए डिलीट हो जाएगा. पक्का?`)) return;
+
+  btn.disabled = true;
+
+  // पहले DB row हटाएं। RLS के कारण सिर्फ admin ही हटा सकता है।
+  const { data, error } = await db.from(table).delete().eq('id', id).select();
+  if (error || !data || data.length === 0) {
+    btn.disabled = false;
+    showMsg(msgId, 'डिलीट नहीं हुआ: ' + (error ? error.message : 'अनुमति नहीं है'), 'error');
+    return;
+  }
+
+  // फिर Storage की फाइल हटाएं (legacy rows में path नहीं होता, उन्हें skip करें)
+  if (path) {
+    const { error: stErr } = await db.storage.from(bucket).remove([path]);
+    if (stErr) {
+      showMsg(msgId, 'Row हट गई, पर फाइल नहीं हटी: ' + stErr.message, 'error');
+    } else {
+      showMsg(msgId, 'सफलतापूर्वक डिलीट हो गया।', 'success');
+    }
+  } else {
+    showMsg(msgId, 'सफलतापूर्वक डिलीट हो गया।', 'success');
+  }
+
+  if (isPhoto) await loadPhotos();
+  else await loadVideos();
+});
+
+init();
