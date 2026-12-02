@@ -1,10 +1,30 @@
 "use strict";
 
-const PHONE = "8303746358";
-const WHATSAPP = "918303746358";
+
+/* =========================================================
+   BASIC SETTINGS
+   ========================================================= */
+
+// Ye values admin panel (site_settings) se badal sakti hain
+let PHONE = "8303746358";
+let WHATSAPP = "918303746358";
+
+// Home page par kitne items dikhenge (baaki "और देखें" se naye page par)
+const PHOTO_PREVIEW = 6;
+const VIDEO_PREVIEW = 3;
+
+const $ = id => document.getElementById(id);
+
+// gallery.html par body data-page="gallery" hota hai
+const IS_GALLERY_PAGE = Boolean(document.body && document.body.dataset.page === "gallery");
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 
-// LANGUAGE
+
+/* =========================================================
+   LANGUAGE
+   ========================================================= */
 
 let currentLanguage = "hi";
 
@@ -17,7 +37,9 @@ try {
     currentLanguage = "hi";
 }
 
-const languageBtn = document.getElementById("languageBtn");
+
+const languageBtn = $("languageBtn");
+
 
 function applyLanguage(language) {
 
@@ -26,35 +48,39 @@ function applyLanguage(language) {
     document.documentElement.lang = language;
 
     document.querySelectorAll("[data-hi][data-en]").forEach(element => {
-
         element.textContent =
             language === "hi"
                 ? element.dataset.hi
                 : element.dataset.en;
-
     });
 
-    languageBtn.textContent = language === "hi" ? "EN" : "हिं";
+    if (languageBtn) {
+        languageBtn.textContent = language === "hi" ? "EN" : "हिं";
+    }
 
     try {
         localStorage.setItem("rajlaxmi-language", language);
     } catch (error) {
-        // Continue without storage.
+        // Storage na ho to bhi chalega.
     }
 }
 
-languageBtn.addEventListener("click", () => {
 
-    applyLanguage(currentLanguage === "hi" ? "en" : "hi");
-
-});
+if (languageBtn) {
+    languageBtn.addEventListener("click", () => {
+        applyLanguage(currentLanguage === "hi" ? "en" : "hi");
+    });
+}
 
 applyLanguage(currentLanguage);
 
 
-// THEME
 
-const themeBtn = document.getElementById("themeBtn");
+/* =========================================================
+   THEME
+   ========================================================= */
+
+const themeBtn = $("themeBtn");
 
 let currentTheme = "dark";
 
@@ -67,68 +93,83 @@ try {
     currentTheme = "dark";
 }
 
+
 function applyTheme(theme) {
 
     currentTheme = theme;
 
     document.body.dataset.theme = theme;
 
-    themeBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+    if (themeBtn) {
+        themeBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+    }
 
     try {
         localStorage.setItem("rajlaxmi-theme", theme);
     } catch (error) {
-        // Continue without storage.
+        // Storage na ho to bhi chalega.
     }
 }
 
-themeBtn.addEventListener("click", () => {
 
-    applyTheme(currentTheme === "dark" ? "light" : "dark");
-
-});
+if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+        applyTheme(currentTheme === "dark" ? "light" : "dark");
+    });
+}
 
 applyTheme(currentTheme);
 
 
-// MOBILE MENU
 
-const menuBtn = document.getElementById("menuBtn");
-const navMenu = document.getElementById("navMenu");
+/* =========================================================
+   MOBILE MENU
+   ========================================================= */
+
+const menuBtn = $("menuBtn");
+const navMenu = $("navMenu");
+
 
 function closeMenu() {
 
+    if (!menuBtn || !navMenu) {
+        return;
+    }
+
     navMenu.classList.remove("open");
-
     menuBtn.textContent = "☰";
-
     menuBtn.setAttribute("aria-expanded", "false");
 }
 
-menuBtn.addEventListener("click", () => {
 
-    const open = navMenu.classList.toggle("open");
+if (menuBtn && navMenu) {
 
-    menuBtn.textContent = open ? "✕" : "☰";
+    menuBtn.addEventListener("click", () => {
 
-    menuBtn.setAttribute("aria-expanded", String(open));
+        const open = navMenu.classList.toggle("open");
 
-});
+        menuBtn.textContent = open ? "✕" : "☰";
+        menuBtn.setAttribute("aria-expanded", String(open));
 
-navMenu.querySelectorAll("a").forEach(link => {
+    });
 
-    link.addEventListener("click", closeMenu);
+    navMenu.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", closeMenu);
+    });
+}
 
-});
 
 
-// HERO SLIDER
+/* =========================================================
+   HERO SLIDER
+   ========================================================= */
 
 const slides = [...document.querySelectorAll(".hero-slide")];
 const dots = [...document.querySelectorAll(".dot")];
 
 let currentSlide = 0;
-let slideTimer;
+let slideTimer = null;
+
 
 function showSlide(index) {
 
@@ -143,6 +184,7 @@ function showSlide(index) {
     });
 }
 
+
 function startSlider() {
 
     clearInterval(slideTimer);
@@ -156,47 +198,47 @@ function startSlider() {
     }, 5500);
 }
 
-document.getElementById("prevSlide").addEventListener("click", () => {
 
-    showSlide(currentSlide - 1);
-    startSlider();
+if (slides.length > 0) {
 
-});
+    const prevBtn = $("prevSlide");
+    const nextBtn = $("nextSlide");
 
-document.getElementById("nextSlide").addEventListener("click", () => {
+    if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+            showSlide(currentSlide - 1);
+            startSlider();
+        });
+    }
 
-    showSlide(currentSlide + 1);
-    startSlider();
+    if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+            showSlide(currentSlide + 1);
+            startSlider();
+        });
+    }
 
-});
-
-dots.forEach(dot => {
-
-    dot.addEventListener("click", () => {
-
-        showSlide(Number(dot.dataset.slide));
-        startSlider();
-
+    dots.forEach(dot => {
+        dot.addEventListener("click", () => {
+            showSlide(Number(dot.dataset.slide));
+            startSlider();
+        });
     });
 
-});
+    startSlider();
+}
 
-startSlider();
 
 
-// BACKGROUND VIDEOS
+/* =========================================================
+   BACKGROUND VIDEOS
+   ========================================================= */
 
-const videos = [
-    document.getElementById("video1"),
-    document.getElementById("video2")
-];
+const bgVideos = [$("video1"), $("video2")].filter(Boolean);
 
 let activeVideo = 0;
 let switchingVideo = false;
 
-const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-).matches;
 
 async function playVideo(video) {
 
@@ -208,23 +250,18 @@ async function playVideo(video) {
     }
 }
 
+
 async function switchBackgroundVideo() {
 
-    if (
-        switchingVideo ||
-        reduceMotion ||
-        document.hidden
-    ) {
+    if (switchingVideo || reduceMotion || document.hidden) {
         return;
     }
 
     switchingVideo = true;
 
-    const current = videos[activeVideo];
-
-    const nextIndex = (activeVideo + 1) % videos.length;
-
-    const next = videos[nextIndex];
+    const current = bgVideos[activeVideo];
+    const nextIndex = (activeVideo + 1) % bgVideos.length;
+    const next = bgVideos[nextIndex];
 
     next.currentTime = 0;
 
@@ -259,40 +296,47 @@ async function switchBackgroundVideo() {
     }, 1350);
 }
 
-videos.forEach((video, index) => {
 
-    video.addEventListener("ended", () => {
+if (bgVideos.length >= 2) {
 
-        if (activeVideo === index) {
-            switchBackgroundVideo();
-        }
+    bgVideos.forEach((video, index) => {
+
+        video.addEventListener("ended", () => {
+
+            if (activeVideo === index) {
+                switchBackgroundVideo();
+            }
+
+        });
 
     });
 
-});
-
-if (!reduceMotion) {
-    playVideo(videos[0]);
-} else {
-    videos.forEach(video => video.pause());
-}
-
-document.addEventListener("visibilitychange", () => {
-
-    if (document.hidden) {
-
-        videos.forEach(video => video.pause());
-
-    } else if (!reduceMotion && !switchingVideo) {
-
-        playVideo(videos[activeVideo]);
-
+    if (!reduceMotion) {
+        playVideo(bgVideos[0]);
+    } else {
+        bgVideos.forEach(video => video.pause());
     }
 
-});
+    document.addEventListener("visibilitychange", () => {
+
+        if (document.hidden) {
+
+            bgVideos.forEach(video => video.pause());
+
+        } else if (!reduceMotion && !switchingVideo) {
+
+            playVideo(bgVideos[activeVideo]);
+
+        }
+
+    });
+}
 
 
-// SCROLL ANIMATION
+
+/* =========================================================
+   SCROLL ANIMATION
+   ========================================================= */
 
 const revealElements = document.querySelectorAll(".reveal");
 
@@ -303,11 +347,8 @@ if ("IntersectionObserver" in window && !reduceMotion) {
         entries.forEach(entry => {
 
             if (entry.isIntersecting) {
-
                 entry.target.classList.add("visible");
-
                 observer.unobserve(entry.target);
-
             }
 
         });
@@ -327,7 +368,10 @@ if ("IntersectionObserver" in window && !reduceMotion) {
 }
 
 
-// WHATSAPP
+
+/* =========================================================
+   WHATSAPP
+   ========================================================= */
 
 function openWhatsApp(message) {
 
@@ -335,11 +379,8 @@ function openWhatsApp(message) {
         `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
 
     window.location.href = url;
-
 }
 
-
-// PRICING BUTTONS
 
 document.querySelectorAll(".price-btn").forEach(button => {
 
@@ -363,83 +404,101 @@ document.querySelectorAll(".price-btn").forEach(button => {
 });
 
 
-// ENQUIRY FORM
 
-document.getElementById("enquiryForm").addEventListener("submit", event => {
+/* =========================================================
+   ENQUIRY FORM
+   ========================================================= */
 
-    event.preventDefault();
+const enquiryForm = $("enquiryForm");
 
-    const form = event.currentTarget;
+if (enquiryForm) {
 
-    if (!form.reportValidity()) {
-        return;
-    }
+    enquiryForm.addEventListener("submit", event => {
 
-    const name = document.getElementById("customerName").value.trim();
-    const phone = document.getElementById("customerPhone").value.trim();
-    const village = document.getElementById("customerVillage").value.trim();
-    const type = document.getElementById("boringType").value;
-    const date = document.getElementById("workDate").value;
-    const details = document.getElementById("customerMessage").value.trim();
+        event.preventDefault();
 
-    if (!/^[0-9]{10}$/.test(phone)) {
+        if (!enquiryForm.reportValidity()) {
+            return;
+        }
 
-        alert("Please enter a valid 10-digit mobile number.");
+        const name = $("customerName").value.trim();
+        const phone = $("customerPhone").value.trim();
+        const village = $("customerVillage").value.trim();
+        const type = $("boringType").value;
+        const date = $("workDate").value;
+        const details = $("customerMessage").value.trim();
 
-        return;
-    }
+        if (!/^[0-9]{10}$/.test(phone)) {
+            alert("Please enter a valid 10-digit mobile number.");
+            return;
+        }
 
-    const message = [
-        "Namaste Raju Patel ji,",
-        "",
-        "Mujhe water boring ki enquiry karni hai.",
-        "",
-        `Name: ${name}`,
-        `Mobile: ${phone}`,
-        `Village: ${village}`,
-        `Boring Type: ${type}`,
-        `Required Date: ${date || "Not decided"}`,
-        `Details: ${details || "None"}`,
-        "",
-        "Kripya rate aur availability batayein."
-    ].join("\n");
+        const message = [
+            "Namaste Raju Patel ji,",
+            "",
+            "Mujhe water boring ki enquiry karni hai.",
+            "",
+            `Name: ${name}`,
+            `Mobile: ${phone}`,
+            `Village: ${village}`,
+            `Boring Type: ${type}`,
+            `Required Date: ${date || "Not decided"}`,
+            `Details: ${details || "None"}`,
+            "",
+            "Kripya rate aur availability batayein."
+        ].join("\n");
 
-    openWhatsApp(message);
+        openWhatsApp(message);
 
-});
+    });
+
+}
 
 
-// GALLERY LIGHTBOX
 
-const lightbox = document.getElementById("lightbox");
-const lightboxImage = document.getElementById("lightboxImage");
-const lightboxCaption = document.getElementById("lightboxCaption");
+/* =========================================================
+   LIGHTBOX (home page ki photos ke liye)
+   ========================================================= */
+
+const lightbox = $("lightbox");
+const lightboxImage = $("lightboxImage");
+const lightboxCaption = $("lightboxCaption");
+const closeLightboxBtn = $("closeLightbox");
+const galleryGrid = $("galleryGrid");
 
 let previousFocus = null;
 
+
 function openLightbox(image, caption) {
+
+    if (!lightbox) {
+        return;
+    }
 
     previousFocus = document.activeElement;
 
     lightboxImage.src = image;
-
     lightboxImage.alt = caption;
-
     lightboxCaption.textContent = caption;
 
     lightbox.classList.add("open");
-
     lightbox.setAttribute("aria-hidden", "false");
 
     document.body.classList.add("lightbox-open");
 
-    document.getElementById("closeLightbox").focus();
+    if (closeLightboxBtn) {
+        closeLightboxBtn.focus();
+    }
 }
+
 
 function closeLightbox() {
 
-    lightbox.classList.remove("open");
+    if (!lightbox) {
+        return;
+    }
 
+    lightbox.classList.remove("open");
     lightbox.setAttribute("aria-hidden", "true");
 
     lightboxImage.removeAttribute("src");
@@ -451,131 +510,551 @@ function closeLightbox() {
     }
 }
 
-document.getElementById("galleryGrid").addEventListener("click", event => {
 
-    const item = event.target.closest(".gallery-item");
+if (galleryGrid && lightbox) {
 
-    if (!item) {
-        return;
-    }
+    galleryGrid.addEventListener("click", event => {
 
-    openLightbox(item.dataset.image, item.dataset.caption);
+        const item = event.target.closest(".gallery-item");
 
-});
-
-document.getElementById("closeLightbox").addEventListener(
-    "click",
-    closeLightbox
-);
-
-lightbox.addEventListener("click", event => {
-
-    if (event.target === lightbox) {
-        closeLightbox();
-    }
-
-});
-
-document.addEventListener("keydown", event => {
-
-    if (event.key === "Escape") {
-
-        if (lightbox.classList.contains("open")) {
-            closeLightbox();
+        if (!item) {
+            return;
         }
 
-        closeMenu();
-
-    }
-
-    if (event.key === "Tab" && lightbox.classList.contains("open")) {
-
+        // Photo link ko naye tab mein na khole, lightbox mein dikhaye
         event.preventDefault();
 
-        document.getElementById("closeLightbox").focus();
-
-    }
-
-});
-
-
-// DYNAMIC SUPABASE GALLERY
-
-async function loadDynamicGallery() {
-
-    const client = window.getRajlaxmiSupabase();
-
-    if (!client) {
-        return;
-    }
-
-    const status = document.getElementById("galleryStatus");
-
-    const { data, error } = await client
-        .from(window.RAJLAXMI_CONFIG.galleryTable)
-        .select("id, title, location, image_path, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-    if (error) {
-
-        console.error("Gallery error:", error.message);
-
-        status.textContent =
-            currentLanguage === "hi"
-                ? "नई तस्वीरें अभी लोड नहीं हो सकीं।"
-                : "New photos could not be loaded.";
-
-        return;
-    }
-
-    const grid = document.getElementById("galleryGrid");
-
-    data.forEach(photo => {
-
-        const { data: imageData } = client.storage
-            .from(window.RAJLAXMI_CONFIG.galleryBucket)
-            .getPublicUrl(photo.image_path);
-
-        const imageUrl = imageData.publicUrl;
-
-        const button = document.createElement("button");
-
-        button.className = "gallery-item";
-
-        button.type = "button";
-
-        button.dataset.image = imageUrl;
-
-        button.dataset.caption =
-            [photo.title, photo.location]
-                .filter(Boolean)
-                .join(" - ");
-
-        const image = document.createElement("img");
-
-        image.src = imageUrl;
-
-        image.alt = photo.title || "Water boring work";
-
-        image.loading = "lazy";
-
-        const caption = document.createElement("span");
-
-        caption.textContent = button.dataset.caption;
-
-        button.append(image, caption);
-
-        grid.appendChild(button);
+        openLightbox(item.dataset.image, item.dataset.caption);
 
     });
 
 }
 
-loadDynamicGallery();
+
+if (closeLightboxBtn) {
+    closeLightboxBtn.addEventListener("click", closeLightbox);
+}
 
 
-// FOOTER YEAR
+if (lightbox) {
+    lightbox.addEventListener("click", event => {
 
-document.getElementById("year").textContent =
-    new Date().getFullYear();
+        if (event.target === lightbox) {
+            closeLightbox();
+        }
+
+    });
+}
+
+
+document.addEventListener("keydown", event => {
+
+    if (event.key === "Escape") {
+
+        if (lightbox && lightbox.classList.contains("open")) {
+            closeLightbox();
+        }
+
+        closeMenu();
+    }
+
+    if (event.key === "Tab" && lightbox && lightbox.classList.contains("open") && closeLightboxBtn) {
+        event.preventDefault();
+        closeLightboxBtn.focus();
+    }
+
+});
+
+
+
+/* =========================================================
+   SUPABASE CLIENT
+   ========================================================= */
+
+function createSupabaseClient() {
+
+    try {
+
+        if (typeof window.getRajlaxmiSupabase === "function") {
+
+            const existing = window.getRajlaxmiSupabase();
+
+            if (existing) {
+                return existing;
+            }
+        }
+
+        const config = window.RAJLAXMI_CONFIG;
+
+        if (!config || !window.supabase || typeof window.supabase.createClient !== "function") {
+            return null;
+        }
+
+        return window.supabase.createClient(
+            config.supabaseUrl,
+            config.supabaseKey
+        );
+
+    } catch (error) {
+
+        console.error("Supabase setup error:", error);
+
+        return null;
+    }
+}
+
+
+const supabaseClient = createSupabaseClient();
+
+
+function getPublicFileUrl(bucket, path) {
+
+    if (!supabaseClient || !path) {
+        return "";
+    }
+
+    const { data } = supabaseClient.storage
+        .from(bucket)
+        .getPublicUrl(path);
+
+    return data.publicUrl;
+}
+
+
+function normalizePhone(value) {
+
+    const digits = String(value).replace(/\D/g, "");
+
+    return digits.length === 10 ? `91${digits}` : digits;
+}
+
+
+
+/* =========================================================
+   SITE SETTINGS (business details, rates)
+   ========================================================= */
+
+// Text badalne ka helper. data-hi / data-en wale elements ke dono values bhi badal deta hai,
+// taaki language switch karne par value wapas purani na ho jaye.
+function setSettingText(element, value) {
+
+    element.textContent = value;
+
+    if (element.dataset.hi !== undefined) {
+        element.dataset.hi = value;
+    }
+
+    if (element.dataset.en !== undefined) {
+        element.dataset.en = value;
+    }
+}
+
+
+function applySiteSettings(settings) {
+
+    // data-setting="business_name" wale elements ka text badlega
+    document.querySelectorAll("[data-setting]").forEach(element => {
+
+        const value = settings[element.dataset.setting];
+
+        if (value) {
+            setSettingText(element, value);
+        }
+
+    });
+
+
+    // data-setting-tel="phone" wale links ka tel: badlega
+    document.querySelectorAll("[data-setting-tel]").forEach(element => {
+
+        const value = settings[element.dataset.settingTel];
+
+        if (value) {
+            element.setAttribute("href", `tel:+${normalizePhone(value)}`);
+        }
+
+    });
+
+
+    // data-setting-wa="whatsapp" wale links ka wa.me badlega
+    document.querySelectorAll("[data-setting-wa]").forEach(element => {
+
+        const value = settings[element.dataset.settingWa];
+
+        if (value) {
+            element.setAttribute("href", `https://wa.me/${normalizePhone(value)}`);
+        }
+
+    });
+
+
+    if (settings.phone) {
+        PHONE = settings.phone;
+    }
+
+    if (settings.whatsapp) {
+        WHATSAPP = normalizePhone(settings.whatsapp);
+    }
+}
+
+
+async function loadSiteSettings() {
+
+    if (!supabaseClient) {
+        return;
+    }
+
+    const { data, error } = await supabaseClient
+        .from("site_settings")
+        .select("key, value");
+
+    if (error) {
+        console.error("Settings error:", error.message);
+        return;
+    }
+
+    const settings = {};
+
+    (data || []).forEach(row => {
+
+        const value = (row.value || "").trim();
+
+        if (value) {
+            settings[row.key] = value;
+        }
+
+    });
+
+    applySiteSettings(settings);
+}
+
+
+
+/* =========================================================
+   GALLERY DATA (photos + videos)
+   ========================================================= */
+
+async function fetchGalleryData() {
+
+    const empty = { photos: [], videos: [] };
+
+    if (!supabaseClient) {
+        return empty;
+    }
+
+    const [photoRes, videoRes] = await Promise.all([
+        supabaseClient
+            .from("gallery_photos")
+            .select("id, caption, photo_url, storage_path, created_at")
+            .order("created_at", { ascending: false })
+            .limit(200),
+
+        supabaseClient
+            .from("gallery_videos")
+            .select("id, title, video_url, storage_path, created_at")
+            .order("created_at", { ascending: false })
+            .limit(100)
+    ]);
+
+    if (photoRes.error) {
+        console.error("Photos error:", photoRes.error.message);
+    }
+
+    if (videoRes.error) {
+        console.error("Videos error:", videoRes.error.message);
+    }
+
+    const photos = (photoRes.error ? [] : photoRes.data || [])
+        .map(photo => ({
+            url: photo.photo_url || getPublicFileUrl("gallery", photo.storage_path),
+            caption: photo.caption || "Rajlaxmi Water Boring"
+        }))
+        .filter(photo => photo.url);
+
+    const videos = (videoRes.error ? [] : videoRes.data || [])
+        .map(video => ({
+            url: video.video_url || getPublicFileUrl("videos", video.storage_path),
+            title: video.title || "Rajlaxmi Water Boring"
+        }))
+        .filter(video => video.url);
+
+    return { photos, videos };
+}
+
+
+
+/* =========================================================
+   GALLERY RENDERING
+   ========================================================= */
+
+function injectGalleryStyles() {
+
+    if (document.getElementById("rj-gallery-style")) {
+        return;
+    }
+
+    const style = document.createElement("style");
+    style.id = "rj-gallery-style";
+
+    style.textContent = `
+        .gallery-block {
+            grid-column: 1 / -1;
+            width: 100%;
+            margin-top: 28px;
+        }
+        .gallery-block-title {
+            font-size: 1.25rem;
+            margin: 0 0 12px;
+        }
+        .gallery-empty {
+            opacity: 0.75;
+            margin: 6px 0 0;
+        }
+        .rj-gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 14px;
+        }
+        .rj-gallery-grid .gallery-item {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        .rj-gallery-grid .gallery-item img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            display: block;
+        }
+        .rj-gallery-grid .gallery-item span {
+            display: block;
+            padding: 8px 10px;
+            font-size: 0.9rem;
+        }
+        .rj-gallery-grid .video-item {
+            margin: 0;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        .rj-gallery-grid .video-item video {
+            width: 100%;
+            display: block;
+            background: #000;
+            border-radius: 14px;
+        }
+        .rj-gallery-grid .video-item figcaption {
+            padding: 8px 10px;
+            font-size: 0.9rem;
+        }
+        .gallery-more {
+            display: inline-block;
+            margin-top: 16px;
+            padding: 10px 20px;
+            border: 1px solid currentColor;
+            border-radius: 999px;
+            text-decoration: none;
+            color: inherit;
+            font-weight: 600;
+        }
+        .gallery-more:hover {
+            opacity: 0.8;
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+
+function createPhotoItem(photo) {
+
+    const link = document.createElement("a");
+    link.className = "gallery-item";
+    link.href = photo.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.dataset.image = photo.url;
+    link.dataset.caption = photo.caption;
+
+    const image = document.createElement("img");
+    image.src = photo.url;
+    image.alt = photo.caption;
+    image.loading = "lazy";
+
+    const label = document.createElement("span");
+    label.textContent = photo.caption;
+
+    link.append(image, label);
+
+    return link;
+}
+
+
+function createVideoItem(video) {
+
+    const figure = document.createElement("figure");
+    figure.className = "video-item";
+
+    const player = document.createElement("video");
+    player.src = video.url;
+    player.controls = true;
+    player.preload = "metadata";
+    player.playsInline = true;
+
+    const caption = document.createElement("figcaption");
+    caption.textContent = video.title;
+
+    figure.append(player, caption);
+
+    return figure;
+}
+
+
+// kind: "photos" ya "videos"
+// limit: kitne items dikhane hain (Infinity = sab)
+function makeSection(kind, items, limit) {
+
+    const isPhoto = kind === "photos";
+
+    const section = document.createElement("div");
+    section.className = "gallery-block";
+
+    const title = document.createElement("h3");
+    title.className = "gallery-block-title";
+    title.dataset.hi = isPhoto ? "तस्वीरें" : "वीडियो";
+    title.dataset.en = isPhoto ? "Photos" : "Videos";
+    title.textContent = currentLanguage === "hi" ? title.dataset.hi : title.dataset.en;
+    section.appendChild(title);
+
+    if (items.length === 0) {
+
+        const empty = document.createElement("p");
+        empty.className = "gallery-empty";
+        empty.dataset.hi = isPhoto
+            ? "अभी कोई तस्वीर उपलब्ध नहीं है।"
+            : "अभी कोई वीडियो उपलब्ध नहीं है।";
+        empty.dataset.en = isPhoto
+            ? "No photos available yet."
+            : "No videos available yet.";
+        empty.textContent = currentLanguage === "hi" ? empty.dataset.hi : empty.dataset.en;
+
+        section.appendChild(empty);
+
+        return section;
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "rj-gallery-grid";
+
+    items.slice(0, limit).forEach(item => {
+        grid.appendChild(isPhoto ? createPhotoItem(item) : createVideoItem(item));
+    });
+
+    section.appendChild(grid);
+
+    const remaining = items.length - limit;
+
+    if (remaining > 0) {
+
+        const more = document.createElement("a");
+        more.className = "gallery-more";
+        more.href = `gallery.html?type=${kind}`;
+        more.target = "_blank";
+        more.rel = "noopener";
+        more.dataset.hi = `और ${remaining} देखें (नए पेज में)`;
+        more.dataset.en = `View ${remaining} more (new page)`;
+        more.textContent = currentLanguage === "hi" ? more.dataset.hi : more.dataset.en;
+
+        section.appendChild(more);
+    }
+
+    return section;
+}
+
+
+// Home page: preview dikhayein. Supabase khali ho to purana static content nahi hatega.
+function renderHomeGallery(data) {
+
+    if (!galleryGrid) {
+        return;
+    }
+
+    if (data.photos.length > 0) {
+        galleryGrid.replaceChildren(
+            makeSection("photos", data.photos, PHOTO_PREVIEW)
+        );
+    }
+
+    if (data.videos.length > 0) {
+        galleryGrid.appendChild(
+            makeSection("videos", data.videos, VIDEO_PREVIEW)
+        );
+    }
+}
+
+
+// gallery.html: sab items. ?type=photos ya ?type=videos ho to sirf wahi section dikhega.
+function renderGalleryPage(data) {
+
+    const type = new URLSearchParams(window.location.search).get("type");
+
+    const photoBox = $("allPhotos");
+    const videoBox = $("allVideos");
+
+    if (photoBox) {
+        photoBox.replaceChildren(makeSection("photos", data.photos, Infinity));
+        photoBox.hidden = type === "videos";
+    }
+
+    if (videoBox) {
+        videoBox.replaceChildren(makeSection("videos", data.videos, Infinity));
+        videoBox.hidden = type === "photos";
+    }
+}
+
+
+
+/* =========================================================
+   INIT DYNAMIC CONTENT
+   ========================================================= */
+
+async function initDynamicContent() {
+
+    injectGalleryStyles();
+
+    const settingsPromise = loadSiteSettings().catch(error => {
+        console.error("Settings load error:", error);
+    });
+
+    let data = { photos: [], videos: [] };
+
+    try {
+        data = await fetchGalleryData();
+    } catch (error) {
+        console.error("Gallery load error:", error);
+    }
+
+    await settingsPromise;
+
+    if (IS_GALLERY_PAGE) {
+        renderGalleryPage(data);
+    } else {
+        renderHomeGallery(data);
+    }
+}
+
+
+initDynamicContent();
+
+
+
+/* =========================================================
+   FOOTER YEAR
+   ========================================================= */
+
+const yearEl = $("year");
+
+if (yearEl) {
+    yearEl.textContent = new Date().getFullYear();
+}
